@@ -40,13 +40,28 @@ jobs:
       - name: Restore & Build MSIX Package (x64 Release)
         shell: pwsh
         run: |
-          msbuild "MyTodoApp\MyTodoApp.csproj" `
+          $csproj = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter "MyTodoApp.csproj" | Select-Object -First 1
+          if (-not $csproj) {
+            $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter "*.zip" | Select-Object -First 1
+            if ($zip) {
+              Write-Host "Extracting $($zip.FullName)..."
+              Expand-Archive -Path $zip.FullName -DestinationPath "$env:GITHUB_WORKSPACE\_extracted" -Force
+              $csproj = Get-ChildItem -Path "$env:GITHUB_WORKSPACE\_extracted" -Recurse -Filter "MyTodoApp.csproj" | Select-Object -First 1
+            }
+          }
+          if (-not $csproj) {
+            Write-Error "Could not find MyTodoApp.csproj or a project ZIP file in the repository."
+            exit 1
+          }
+          Write-Host "Found project: $($csproj.FullName)"
+
+          msbuild "$($csproj.FullName)" `
             /t:Restore `
             /p:Platform=x64 `
             /p:Configuration=Release `
             /p:RuntimeIdentifier=win-x64
 
-          msbuild "MyTodoApp\MyTodoApp.csproj" `
+          msbuild "$($csproj.FullName)" `
             /p:Platform=x64 `
             /p:Configuration=Release `
             /p:RuntimeIdentifier=win-x64 `
@@ -65,4 +80,3 @@ jobs:
           name: MyTodoApp-Xbox-x64
           path: output_msix/**
           if-no-files-found: error
-          
