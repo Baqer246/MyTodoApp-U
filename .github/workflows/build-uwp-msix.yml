@@ -65,6 +65,7 @@ jobs:
             /p:Platform=x64 `
             /p:Configuration=Release `
             /p:RuntimeIdentifier=win-x64 `
+            /p:SelfContained=true `
             /p:GenerateAppxPackageOnBuild=true `
             /p:AppxBundle=Never `
             /p:AppxPackageSigningEnabled=true `
